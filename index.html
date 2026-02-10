@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>GAZI VISION OS</title>
+    
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.min.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-database-compat.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;900&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/icon?family=Material+Icons+Round" rel="stylesheet">
+
+    <style>
+        :root { --accent: #00f2fe; --bg: #0b0b0d; --card-bg: rgba(255,255,255,0.06); --border: rgba(255,255,255,0.1); --gold: linear-gradient(135deg, #FFD700 0%, #FFA500 100%); }
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Outfit', sans-serif; }
+        body { background: var(--bg); color: #fff; height: 100vh; overflow: hidden; display: flex; flex-direction: column; }
+
+        header { padding: 30px 25px 15px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; background: rgba(0,0,0,0.3); }
+        .logo { font-size: 20px; font-weight: 900; color: var(--accent); letter-spacing: -1px; }
+        #admin-indicator { background: var(--accent); color: #000; padding: 4px 10px; border-radius: 8px; font-size: 10px; font-weight: 900; display: none; }
+
+        .page { display: none; flex: 1; padding: 20px; overflow-y: auto; padding-bottom: 150px; scroll-behavior: smooth; }
+        .page.active { display: block; animation: slideUp 0.4s ease; }
+        @keyframes slideUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+
+        #news-bar { background: rgba(0, 242, 254, 0.1); border: 1px solid var(--accent); border-radius: 15px; padding: 10px 15px; margin-bottom: 15px; display: none; align-items: center; gap: 10px; overflow: hidden; }
+        #news-bar marquee { color: var(--accent); font-weight: 600; font-size: 13px; }
+
+        .card { background: var(--card-bg); border: 1px solid var(--border); border-radius: 24px; padding: 20px; margin-bottom: 15px; backdrop-filter: blur(10px); }
+        #som-display { background: var(--gold); color: #000; display: flex; align-items: center; gap: 15px; position: relative; overflow: hidden; }
+        
+        #wheel-btn { background: linear-gradient(45deg, #00f2fe, #7117ea); color: white; border: none; padding: 15px; border-radius: 20px; width: 100%; font-weight: 900; margin-bottom: 20px; display: flex; align-items: center; justify-content: center; gap: 10px; box-shadow: 0 10px 20px rgba(0, 242, 254, 0.2); cursor: pointer; }
+
+        .search-box { width: 100%; padding: 18px 20px; border-radius: 20px; background: var(--card-bg); border: 1px solid var(--border); color: #fff; font-size: 16px; outline: none; margin-bottom: 15px; }
+
+        .btn { width: 100%; padding: 16px; border-radius: 18px; border: none; font-weight: 900; font-size: 14px; cursor: pointer; transition: 0.2s; margin-top: 10px; }
+        .btn-primary { background: var(--accent); color: #000; }
+        .btn-secondary { background: rgba(255,255,255,0.1); color: #fff; }
+
+        nav { position: fixed; bottom: 25px; left: 5%; width: 90%; height: 75px; background: rgba(20,20,25,0.8); backdrop-filter: blur(25px); border-radius: 30px; border: 1px solid var(--border); display: flex; justify-content: space-around; align-items: center; z-index: 1000; }
+        .nav-item { color: rgba(255,255,255,0.3); cursor: pointer; display: flex; flex-direction: column; align-items: center; font-size: 10px; gap: 4px; flex: 1; }
+        .nav-item.active { color: var(--accent); }
+        .nav-item i { font-size: 24px; }
+
+        .tag { background: rgba(0,242,254,0.1); color: var(--accent); padding: 4px 10px; border-radius: 8px; font-size: 11px; font-weight: 700; border: 1px solid rgba(0,242,254,0.2); }
+        
+        .dev-credit { text-align: center; margin-top: 30px; padding: 15px; opacity: 0.6; font-size: 12px; border-top: 1px solid var(--border); line-height: 1.6; }
+
+        /* Yeni Menü İçin Liste Stili */
+        .info-list li { margin-bottom: 10px; font-size: 14px; opacity: 0.8; list-style: none; display: flex; gap: 10px; }
+        .info-list li:before { content: '•'; color: var(--accent); font-weight: bold; }
+
+        #wheel-modal { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.9); z-index: 2000; display: none; align-items: center; justify-content: center; padding: 30px; }
+        .modal-content { background: var(--card-bg); border: 1px solid var(--accent); border-radius: 30px; padding: 40px 20px; text-align: center; width: 100%; max-width: 400px; }
+    </style>
+</head>
+<body onload="startApp()">
+
+    <header>
+        <div class="logo">GAZI VISION</div>
+        <div id="admin-indicator">YÖNETİCİ</div>
+    </header>
+
+    <div id="p0" class="page active">
+        <h2 style="margin-bottom:20px; font-weight:900;">Hoş Geldiniz 👋</h2>
+        
+        <div class="card">
+            <h3 style="color:var(--accent); margin-bottom:10px;">Kütüphane Hakkında</h3>
+            <p style="font-size:14px; opacity:0.8; line-height:1.5;">Gazi Kütüphanesi, öğrencilerin araştırma yapabileceği, kitap okuyabileceği ve ders çalışabileceği modern bir öğrenme merkezidir.</p>
+        </div>
+
+        <div class="card">
+            <h3 style="color:var(--accent); margin-bottom:15px;">Kütüphane Kuralları</h3>
+            <ul class="info-list">
+                <li>Kütüphane içerisinde sessiz olunmalıdır.</li>
+                <li>Yiyecek ve içecek ile girilmesi yasaktır.</li>
+                <li>Aldığınız kitapları raflara değil, masalara bırakınız.</li>
+                <li>Ödünç alınan kitaplar zamanında teslim edilmelidir.</li>
+                <li>Kütüphane bilgisayarları sadece ders amaçlıdır.</li>
+            </ul>
+        </div>
+
+        <div class="card" style="display:flex; align-items:center; gap:15px;">
+            <i class="material-icons-round" style="font-size:30px; color:#FFD700;">schedule</i>
+            <div>
+                <h4 style="font-weight:900;">Çalışma Saatleri</h4>
+                <p style="font-size:13px; opacity:0.7;">Hafta İçi: 08:00 - 16:00</p>
+            </div>
+        </div>
+
+        <div class="dev-credit">
+            Teknoloji ve Altyapı Sorumlusu<br>
+            <b>Alperen Yusuf Parlak</b><br>
+            <span style="color:var(--accent)">alperenss1074@gmail.com</span>
+        </div>
+    </div>
+
+    <div id="p1" class="page">
+        <div id="news-bar">
+            <i class="material-icons-round" style="color:var(--accent); font-size:18px;">campaign</i>
+            <marquee id="news-text"></marquee>
+        </div>
+
+        <button id="wheel-btn" onclick="spinWheel()">
+            <i class="material-icons-round">auto_fix_high</i> BUGÜN NE OKUMALIYIM?
+        </button>
+
+        <div id="som-display" class="card">
+            <div style="width:55px; height:55px; border-radius:50%; border:3px solid #fff; overflow:hidden; background:#eee;">
+                <img id="som-img" src="" style="width:100%; height:100%; object-fit:cover;">
+            </div>
+            <div>
+                <p style="font-size:10px; font-weight:900; opacity:0.8;">GURUR TABLOMUZ</p>
+                <h3 id="som-name" style="font-weight:900;">Yükleniyor...</h3>
+            </div>
+        </div>
+
+        <div id="best-display" class="card">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+                <span style="color:#FFD700; font-size:11px; font-weight:900;">★ HAFTANIN FAVORİSİ</span>
+                <span id="best-loc" class="tag">D: - R: -</span>
+            </div>
+            <h2 id="best-name" style="font-size:20px; font-weight:900; margin-bottom:4px;">Yükleniyor...</h2>
+            <p id="best-author" style="opacity:0.6; font-size:14px;"></p>
+        </div>
+
+        <input type="text" id="sInp" class="search-box" placeholder="Kitap veya yazar ara..." onkeyup="handleSearch()">
+        <div id="results"></div>
+    </div>
+
+    <div id="p2" class="page">
+        <div id="chat-flow"><div class="card">Merhaba! Ben <b>Gazi AI</b>. Nasıl yardımcı olabilirim?</div></div>
+        <div style="position:fixed; bottom:115px; left:5%; width:90%; display:flex; gap:10px;">
+            <input type="text" id="aiInp" class="search-box" style="margin:0;" placeholder="Mesaj yazın...">
+            <button onclick="askAI()" class="btn btn-primary" style="width:65px; margin:0;"><i class="material-icons-round">send</i></button>
+        </div>
+    </div>
+
+    <div id="p3" class="page">
+        <div id="login-view">
+            <div class="card" style="text-align:center;">
+                <h3>Yönetim Paneli</h3>
+                <input type="password" id="passKey" class="search-box" style="text-align:center; margin-top:20px;" placeholder="Şifre">
+                <button onclick="handleLogin()" class="btn btn-primary">GİRİŞ</button>
+            </div>
+        </div>
+        <div id="admin-view" style="display:none;">
+            <div style="display:flex; justify-content:space-between; margin-bottom:20px;">
+                <h3 style="color:var(--accent);">Sistem Kontrolü</h3>
+                <button onclick="handleLogout()" class="tag" style="background:red; color:white; border:none;">ÇIKIŞ</button>
+            </div>
+            
+            <div class="card">
+                <p style="font-size:12px; font-weight:900; margin-bottom:10px;">AYIN ÖĞRENCİSİ (DOSYA SEÇ)</p>
+                <input type="text" id="adm-sn" class="search-box" placeholder="Öğrenci Adı">
+                <input type="file" id="som-file" accept="image/*" style="margin-bottom:10px; font-size:12px;">
+                <button onclick="updateSOMWithFile()" class="btn btn-primary">ÖĞRENCİYİ KAYDET</button>
+            </div>
+
+            <div class="card">
+                <p style="font-size:12px; font-weight:900; margin-bottom:10px;">HAFTANIN FAVORİSİ</p>
+                <input type="text" id="adm-bn" class="search-box" placeholder="Kitap Adı">
+                <input type="text" id="adm-ba" class="search-box" placeholder="Yazar">
+                <input type="text" id="adm-bl" class="search-box" placeholder="Konum (D:1 R:1)">
+                <button onclick="updateBest()" class="btn btn-primary">KİTABI KAYDET</button>
+            </div>
+
+            <div class="card">
+                <p style="font-size:12px; font-weight:900; margin-bottom:10px;">DUYURU SİSTEMİ</p>
+                <input type="text" id="adm-news" class="search-box" placeholder="Duyuru metni">
+                <button onclick="updateNews()" class="btn btn-primary">YAYINLA</button>
+            </div>
+
+            <div class="card">
+                <input type="file" id="pdfFile" accept=".pdf">
+                <button onclick="uploadData()" class="btn btn-secondary">PDF VERİ YÜKLE</button>
+            </div>
+        </div>
+    </div>
+
+    <nav>
+        <div class="nav-item active" onclick="switchTab(0, this)"><i class="material-icons-round">home</i><span>ANA MENÜ</span></div>
+        <div class="nav-item" onclick="switchTab(1, this)"><i class="material-icons-round">explore</i><span>KEŞFET</span></div>
+        <div class="nav-item" onclick="switchTab(2, this)"><i class="material-icons-round">auto_awesome</i><span>ASİSTAN</span></div>
+        <div class="nav-item" onclick="switchTab(3, this)"><i class="material-icons-round">tune</i><span>YÖNETİM</span></div>
+    </nav>
+
+    <div id="wheel-modal">
+        <div class="modal-content">
+            <h2 id="lucky-book-name"></h2>
+            <p id="lucky-book-author" style="color:var(--accent); margin:10px 0;"></p>
+            <div id="lucky-loc" class="tag"></div>
+            <button onclick="closeModal()" class="btn btn-secondary" style="margin-top:20px;">KAPAT</button>
+        </div>
+    </div>
+
+    <script>
+        const firebaseConfig = { databaseURL: "https://gazi-vision-default-rtdb.firebaseio.com" };
+        firebase.initializeApp(firebaseConfig);
+        const db = firebase.database();
+        let BOOK_DATA = [];
+
+        function startApp() {
+            db.ref('system').on('value', snap => {
+                const val = snap.val() || {};
+                if(val.news) { document.getElementById('news-bar').style.display="flex"; document.getElementById('news-text').innerText=val.news; }
+                if(val.som) { document.getElementById('som-name').innerText=val.som.n; document.getElementById('som-img').src=val.som.i; }
+                if(val.best) { document.getElementById('best-name').innerText=val.best.n; document.getElementById('best-author').innerText=val.best.a; document.getElementById('best-loc').innerText=val.best.l; }
+            });
+            db.ref('library').on('value', snap => { BOOK_DATA = snap.val() || []; });
+            if(localStorage.getItem('gazi_auth') === 'true') { showAdminPanel(); }
+        }
+
+        function updateSOMWithFile() {
+            const name = document.getElementById('adm-sn').value;
+            const file = document.getElementById('som-file').files[0];
+            if(!name || !file) return alert("İsim yazın ve foto seçin!");
+            const reader = new FileReader();
+            reader.onloadend = function() {
+                db.ref('system/som').set({ n: name, i: reader.result }).then(() => alert("Güncellendi!"));
+            }
+            reader.readAsDataURL(file);
+        }
+
+        function updateBest() {
+            db.ref('system/best').set({
+                n: document.getElementById('adm-bn').value,
+                a: document.getElementById('adm-ba').value,
+                l: document.getElementById('adm-bl').value
+            }).then(() => alert("Haftanın Kitabı Güncellendi!"));
+        }
+
+        function updateNews() { db.ref('system/news').set(document.getElementById('adm-news').value).then(() => alert("Duyuru Güncellendi!")); }
+        function handleLogin() { if(document.getElementById('passKey').value === "gatem1962") { localStorage.setItem('gazi_auth','true'); showAdminPanel(); } }
+        function showAdminPanel() { document.getElementById('login-view').style.display='none'; document.getElementById('admin-view').style.display='block'; document.getElementById('admin-indicator').style.display='block'; }
+        function handleLogout() { localStorage.removeItem('gazi_auth'); location.reload(); }
+        
+        function switchTab(n, el) {
+            document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+            document.getElementById('p'+n).classList.add('active');
+            document.querySelectorAll('.nav-item').forEach(i => i.classList.remove('active'));
+            el.classList.add('active');
+        }
+
+        function spinWheel() {
+            if(BOOK_DATA.length === 0) return;
+            const b = BOOK_DATA[Math.floor(Math.random()*BOOK_DATA.length)];
+            document.getElementById('lucky-book-name').innerText = b.n;
+            document.getElementById('lucky-book-author').innerText = b.a;
+            document.getElementById('lucky-loc').innerText = `Konum: D:${b.d} R:${b.r}`;
+            document.getElementById('wheel-modal').style.display = "flex";
+            confetti({ particleCount: 150, spread: 70, origin: { y: 0.6 } });
+        }
+        function closeModal() { document.getElementById('wheel-modal').style.display="none"; }
+
+        function handleSearch() {
+            const q = document.getElementById('sInp').value.toUpperCase();
+            const r = document.getElementById('results');
+            if(q.length<2) { r.innerHTML=""; return; }
+            const res = BOOK_DATA.filter(b => b.n.includes(q) || b.a.toUpperCase().includes(q));
+            r.innerHTML = res.slice(0,10).map(b => `<div class="card" style="display:flex; justify-content:space-between; align-items:center;"><div><h4>${b.n}</h4><p style="font-size:12px; opacity:0.5;">${b.a}</p></div><div class="tag">D:${b.d} R:${b.r}</div></div>`).join('');
+        }
+        
+        function askAI() {
+            const i = document.getElementById('aiInp');
+            const f = document.getElementById('chat-flow');
+            f.innerHTML += `<div class="card" style="background:var(--accent); color:#000;">${i.value}</div>`;
+            setTimeout(() => { f.innerHTML += `<div class="card">Veriler taranıyor, size en uygun kitabı buluyorum...</div>`; }, 600);
+            i.value = "";
+        }
+
+        async function uploadData() {
+            const file = document.getElementById('pdfFile').files[0];
+            if(!file) return alert("Seç!");
+            const reader = new FileReader();
+            reader.onload = async function() {
+                const pdf = await pdfjsLib.getDocument(new Uint8Array(this.result)).promise;
+                let newList = [];
+                for(let i=1; i<=pdf.numPages; i++) {
+                    const page = await pdf.getPage(i);
+                    const text = await page.getTextContent();
+                    const lines = {};
+                    text.items.forEach(item => {
+                        const y = Math.round(item.transform[5]);
+                        if(!lines[y]) lines[y] = [];
+                        lines[y].push(item);
+                    });
+                    Object.keys(lines).sort((a,b) => b-a).forEach(y => {
+                        const row = lines[y].sort((a,b) => a.transform[4] - b.transform[4]).map(it => it.str.trim()).filter(it => it !== "");
+                        if(row.length >= 3) newList.push({ n: row[0].toUpperCase(), a: row[1] || "-", d: row[2] || "?", r: row[3] || "?" });
+                    });
+                }
+                db.ref('library').set(newList).then(() => alert(newList.length + " kitap yüklendi!"));
+            };
+            reader.readAsArrayBuffer(file);
+        }
+    </script>
+</body>
+</html>
